@@ -151,7 +151,7 @@ exe = EXE(
     a.zipfiles,
     a.datas,
     [],
-    name='TgProxy-1.2.11-Linux',
+    name='TgProxy-1.3.0-Linux',
     debug=False,
     bootloader_ignore_signals=False,
     strip=True,

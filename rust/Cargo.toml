@@ -1,0 +1,52 @@
+[package]
+name = "tgwsproxy"
+version = "1.3.0"
+edition = "2021"
+rust-version = "1.95"
+
+[lib]
+name = "tgwsproxy"
+crate-type = ["cdylib"]
+
+[dependencies]
+tokio = { version = "1.54.1", features = ["rt-multi-thread", "net", "io-util", "time", "sync", "macros"] }
+tokio-util = { version = "0.7.20", features = ["rt"] }
+futures-util = { version = "0.3.34", default-features = false, features = ["std"] }
+tokio-rustls = { version = "0.26.6", default-features = false, features = ["ring"] }
+rustls = { version = "0.23.46", default-features = false, features = ["ring", "std"] }
+rustls-pki-types = "1.16.0"
+once_cell = "1.21.4"
+parking_lot = "0.13.0"
+aes = "0.9.4"
+ctr = "0.10.1"
+cipher = "0.5.2"
+sha2 = "0.11.3"
+hmac = "0.13.0"
+base64 = "0.23.1"
+hex = "0.4.3"
+rand = "0.10.4"
+byteorder = "1.5.0"
+socket2 = "0.6.5"
+
+# HTTP/2 media fallback (proxy/cf_h2.py + proxy/h2_transport.py)
+h2 = "0.4.21"
+bytes = "1.12.2"
+http = "1.5.0"
+# Корневые сертификаты для проверки TLS (proxy/utils.py::create_ssl_context)
+webpki-roots = "1.0.12"
+
+# HTTP-клиент для DoH/GitHub без TLS-дублирования: используем reqwest на rustls
+reqwest = { version = "0.13.5", default-features = false, features = ["rustls-no-provider", "json", "query", "blocking"] }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+
+[target.'cfg(target_os = "android")'.dependencies]
+android_logger = "0.15.1"
+log = "0.4.35"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

@@ -1,4 +1,4 @@
-﻿# Release 1.2.11
+﻿# Release 1.3.0
 
 ## Функционал
 
@@ -23,7 +23,7 @@
 
 ## Версия
 
-* `1.2.11` во всех источниках: Python, Android (`versionCode = 17`), desktop specs,
+* `1.3.0` во всех источниках: Python, Android (`versionCode = 17`), desktop specs,
   `version_info.txt`, macOS bundle, workflow fallback, README и инструкции.
 
 # Release 1.2.10

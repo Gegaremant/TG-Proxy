@@ -68,7 +68,7 @@ exe = EXE(
     a.zipfiles,
     a.datas,
     [],
-    name='TgProxy-1.2.11-Windows',
+    name='TgProxy-1.3.0-Windows',
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,

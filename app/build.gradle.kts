@@ -3,10 +3,6 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
-// Единая точка изменения версии: отсюда собирается и versionName в
-// манифесте, и надпись «Версия …» на экране настроек.
-val appVersion = "1.2.11"
-
 android {
     namespace = "org.flowseal.tgwsproxy"
     compileSdk = 35
@@ -16,10 +12,21 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = 17
-        versionName = appVersion
-        // Единственная строковый ресурс с номером версии — UI показывает
-        // её вместе с локализованным префиксом из strings.xml.
-        resValue("string", "app_version_number", appVersion)
+        versionName = "1.3.0"
+
+        // Единственный строковый ресурс с номером версии — UI показывает
+        // его вместе с локализованным префиксом из strings.xml.
+        resValue("string", "app_version_number", "1.3.0")
+
+        // ABI splits + универсальный APK с нативным Rust-движком.
+        splits {
+            abi {
+                isEnable = true
+                reset()
+                include("armeabi-v7a", "arm64-v8a")
+                isUniversalApk = true
+            }
+        }
     }
 
     buildFeatures {
@@ -38,17 +45,6 @@ android {
     kotlinOptions {
         jvmTarget = "17"
     }
-
-    buildTypes {
-        release {
-            isMinifyEnabled = true
-            isShrinkResources = true
-            proguardFiles(
-                getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro"
-            )
-        }
-    }
 }
 
 dependencies {
@@ -64,5 +60,9 @@ dependencies {
     implementation("androidx.compose.material:material-icons-extended")
 
     implementation("androidx.work:work-runtime-ktx:2.9.1")
+    implementation("androidx.datastore:datastore-preferences:1.1.7")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")
+
+    // JNA для Windows
+    implementation("net.java.dev.jna:jna:5.14.0@aar")
 }

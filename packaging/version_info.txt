@@ -1,36 +1,37 @@
+[Version Info]
+
+# See https://docs.python.org/3/library/ctypes.wintypes.html#win32version-struct-constants
+VS_FFI_FILEFLAGSMASK = 0x3f
+VS_FFI_FILEFLAGS_FILETYPE = 0x00000001
+VS_FFI_FILEFLAGS_HIDDEN = 0x00000002
+VS_FFI_FILEFLAGS_SYSTEM = 0x00000004
+VS_FFI_FILEFLAGS_DLL = 0x00000008
+VS_FFI_FILEFLAGS_RES = 0x00000010
+VS_FFI_FILEFLAGS_DIR = 0x00000020
+
+[LIB]
+
 # UTF-8
-#
-# For more details about fixed file info 'ffi' see:
-# http://msdn.microsoft.com/en-us/library/ms646997.aspx
-VSVersionInfo(
-  ffi=FixedFileInfo(
-    filevers=(1, 2, 11, 0),
-    prodvers=(1, 2, 11, 0),
-    mask=0x3f,
-    flags=0x0,
-    OS=0x40004,
-    fileType=0x1,
-    subtype=0x0,
-    date=(0, 0)
-  ),
-  kids=[
-    StringFileInfo(
-      [
-        StringTable(
-          u'040904B0',
-          [
-            StringStruct(u'CompanyName', u'Gegaremant labs'),
-            StringStruct(u'FileDescription', u'Telegram Desktop WebSocket Bridge Proxy'),
-            StringStruct(u'FileVersion', u'1.2.11.0'),
-            StringStruct(u'InternalName', u'TgWsProxy'),
-            StringStruct(u'LegalCopyright', u'Copyright (c) Gegaremant labs. MIT License.'),
-            StringStruct(u'OriginalFilename', u'TgWsProxy.exe'),
-            StringStruct(u'ProductName', u'TgProxy'),
-            StringStruct(u'ProductVersion', u'1.2.11.0'),
-          ]
-        )
-      ]
-    ),
-    VarFileInfo([VarStruct(u'Translation', [1033, 1200])])
-  ]
-)
+UTF8 = 0x04
+
+[FILEFLAGS]
+
+[FILETIME]
+
+[BINARY]
+
+# 0x0 is default
+[FILEVERSION]
+1, 3, 0, 0
+
+[FILEDESCRIPTION]
+TgProxy 1.3.0
+
+[PRODUCTVERSION]
+1, 3, 0, 0
+
+[COMPANYNAME]
+Flowseal
+
+[LEGALCOPYRIGHT]
+Copyright © 2026, Flowseal

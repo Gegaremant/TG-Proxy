@@ -96,8 +96,8 @@ app = BUNDLE(
     info_plist={
         'CFBundleName': 'TgProxy',
         'CFBundleDisplayName': 'TgProxy',
-        'CFBundleShortVersionString': '1.2.11',
-        'CFBundleVersion': '1.2.11',
+        'CFBundleShortVersionString': '1.3.0',
+        'CFBundleVersion': '1.3.0',
         'LSMinimumSystemVersion': '10.15',
         'LSUIElement': True,
         'NSHighResolutionCapable': True,

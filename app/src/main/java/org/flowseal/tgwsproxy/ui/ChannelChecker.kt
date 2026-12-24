@@ -13,7 +13,7 @@ import java.net.URL
  */
 object ChannelChecker {
     private const val CHANNEL_URL = "https://t.me/YaProFun"
-    private const val USER_AGENT = "TgProxy/1.2.11 (Android)"
+    private const val USER_AGENT = "TgProxy/1.3.0 (Android)"
 
     fun isAvailable(timeoutMs: Int = 8000): Boolean {
         var connection: HttpURLConnection? = null
