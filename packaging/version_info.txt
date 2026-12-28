@@ -1,37 +1,32 @@
-[Version Info]
-
-# See https://docs.python.org/3/library/ctypes.wintypes.html#win32version-struct-constants
-VS_FFI_FILEFLAGSMASK = 0x3f
-VS_FFI_FILEFLAGS_FILETYPE = 0x00000001
-VS_FFI_FILEFLAGS_HIDDEN = 0x00000002
-VS_FFI_FILEFLAGS_SYSTEM = 0x00000004
-VS_FFI_FILEFLAGS_DLL = 0x00000008
-VS_FFI_FILEFLAGS_RES = 0x00000010
-VS_FFI_FILEFLAGS_DIR = 0x00000020
-
-[LIB]
-
 # UTF-8
-UTF8 = 0x04
+# Version info for TgProxy Windows executable (PyInstaller format)
+# Parsed by PyInstaller via eval(), so must be valid Python literal.
 
-[FILEFLAGS]
-
-[FILETIME]
-
-[BINARY]
-
-# 0x0 is default
-[FILEVERSION]
-1, 3, 0, 0
-
-[FILEDESCRIPTION]
-TgProxy 1.3.0
-
-[PRODUCTVERSION]
-1, 3, 0, 0
-
-[COMPANYNAME]
-Flowseal
-
-[LEGALCOPYRIGHT]
-Copyright (c) 2026, Flowseal
+VSVersionInfo(
+  ffi=FixedFileInfo(
+    filevers=(1, 3, 0, 0),
+    prodvers=(1, 3, 0, 0),
+    mask=0x3f,
+    flags=0x0,
+    OS=0x40004,
+    fileType=0x1,
+    subtype=0x0,
+    date=(0, 0)
+  ),
+  kids=[
+    StringFileInfo(
+      [
+      StringTable(
+        u'040904B0',
+        [StringStruct(u'CompanyName', u'Flowseal'),
+        StringStruct(u'FileDescription', u'TgProxy 1.3.0'),
+        StringStruct(u'FileVersion', u'1.3.0'),
+        StringStruct(u'InternalName', u'TgProxy'),
+        StringStruct(u'LegalCopyright', u'Copyright (c) 2026, Flowseal'),
+        StringStruct(u'OriginalFilename', u'TgProxy.exe'),
+        StringStruct(u'ProductName', u'TgProxy'),
+        StringStruct(u'ProductVersion', u'1.3.0')])
+      ]), 
+    VarFileInfo([VarStruct(u'Translation', [1033, 1200])])
+  ]
+)
