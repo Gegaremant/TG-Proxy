@@ -86,8 +86,8 @@ jobs:
         ZIPALIGN="$BUILD_TOOLS/zipalign"
         APKSigner="$BUILD_TOOLS/apksigner"
         
-        RAW_APK="app/build/outputs/apk/debug/app-debug.apk"
-        ALIGNED_APK="app/build/outputs/apk/debug/app-debug-aligned.apk"
+        RAW_APK="app/build/outputs/apk/debug/app-universal-debug.apk"
+        ALIGNED_APK="app/build/outputs/apk/debug/app-universal-debug-aligned.apk"
         
         "$ZIPALIGN" -v -f 4 "$RAW_APK" "$ALIGNED_APK"
         "$APKSigner" sign --ks ~/.android/debug.keystore --ks-pass pass:android --v1-signing-enabled true --v2-signing-enabled true "$ALIGNED_APK"
@@ -100,7 +100,7 @@ jobs:
       run: |
         KS_FP=$(keytool -list -v -keystore ~/.android/debug.keystore -storepass android 2>&1 | sed -n 's/.*SHA256: //p' | head -1 | tr -d ':' | tr 'a-f' 'A-F')
         APKSIGNER=$(find "${ANDROID_SDK_ROOT:-$ANDROID_HOME}/build-tools" -name apksigner -type f | sort -V | tail -1)
-        APK_FP=$("$APKSIGNER" verify --print-certs app/build/outputs/apk/debug/app-debug.apk | sed -n 's/.*certificate SHA-256 digest: //p' | head -1 | tr -d ':' | tr 'a-f' 'A-F')
+        APK_FP=$("$APKSIGNER" verify --print-certs app/build/outputs/apk/debug/app-universal-debug.apk | sed -n 's/.*certificate SHA-256 digest: //p' | head -1 | tr -d ':' | tr 'a-f' 'A-F')
         echo "keystore cert: $KS_FP"
         echo "apk cert:      $APK_FP"
         if [ "$KS_FP" != "$APK_FP" ]; then
@@ -110,7 +110,7 @@ jobs:
         echo "OK: APK signed with the stable key"
       
     - name: Rename APK
-      run: mv app/build/outputs/apk/debug/app-debug.apk TgProxy-${{ steps.ver.outputs.version }}-Android.apk
+      run: mv app/build/outputs/apk/debug/app-universal-debug.apk TgProxy-${{ steps.ver.outputs.version }}-Android.apk
       
     - name: Upload to Release
       uses: softprops/action-gh-release@v1
