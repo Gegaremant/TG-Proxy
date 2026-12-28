@@ -34,4 +34,4 @@ TgProxy 1.3.0
 Flowseal
 
 [LEGALCOPYRIGHT]
-Copyright © 2026, Flowseal
+Copyright (c) 2026, Flowseal
