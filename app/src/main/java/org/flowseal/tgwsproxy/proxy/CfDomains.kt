@@ -162,12 +162,17 @@ object CfDomains {
      * Probe the whole pool and keep only the domains that answer.
      * Returns the working domains; an empty result means "keep everything"
      * (a failed check must not black out the pool).
+     *
+     * @param shouldStop cooperative cancellation: aborts the sweep between
+     * domains (and before starting the next one) and returns whatever was
+     * already found. The caller decides whether that partial list is usable.
      */
     suspend fun filterWorkingDomains(
         dc: Int = 2,
         secure: Boolean = true,
         onProgress: (checked: Int, total: Int, domain: String, ok: Boolean) -> Unit =
-            { _, _, _, _ -> }
+            { _, _, _, _ -> },
+        shouldStop: () -> Boolean = { false }
     ): List<String> = withContext(Dispatchers.IO) {
         val pool = domains
         if (pool.isEmpty()) return@withContext emptyList()
@@ -177,6 +182,7 @@ object CfDomains {
             pool.mapIndexed { index, domain ->
                 async {
                     gate.withPermit {
+                        if (shouldStop()) return@withPermit
                         val ok = probeDomain(domain, dc, secure = secure)
                         if (ok) working.add(domain)
                         onProgress(index + 1, pool.size, domain, ok)

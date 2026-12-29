@@ -141,18 +141,30 @@ suspend fun runSniAutoConfig(config: ProxyConfig): String = withContext(Dispatch
  * Roughly half of the public CF domains are unreachable at any moment, and a
  * dead one costs a full connect timeout on every new client connection. The
  * desktop app does the same check in its settings ("Автонастройка").
+ *
+ * @param shouldStop cooperative cancellation: the UI stops the search and
+ * every step/batch of probes aborts early (returns "cancelled").
  */
 suspend fun runAutoConfig(
     config: ProxyConfig,
-    onProgress: (String) -> Unit
+    onProgress: (String) -> Unit,
+    shouldStop: () -> Boolean = { false }
 ): String = withContext(Dispatchers.IO) {
+    if (shouldStop()) return@withContext "cancelled"
     onProgress("SNI: probing...")
     val bestSni = runSniAutoConfig(config)
+    if (shouldStop()) return@withContext "cancelled"
     config.fakeTlsDomain = bestSni
 
-    val working = CfDomains.filterWorkingDomains(secure = !config.noSecure) { done, total, domain, ok ->
-        onProgress("$done/$total $domain: ${if (ok) "ok" else "fail"}")
-    }
+    onProgress("CF: checking domains...")
+    val working = CfDomains.filterWorkingDomains(
+        secure = !config.noSecure,
+        shouldStop = shouldStop,
+        onProgress = { done, total, domain, ok ->
+            onProgress("$done/$total $domain: ${if (ok) "ok" else "fail"}")
+        }
+    )
+    if (shouldStop()) return@withContext "cancelled"
     if (working.isNotEmpty()) {
         CfDomains.applyWorkingDomains(working)
     }
@@ -415,13 +427,13 @@ fun computeReadinessItems(
     val notificationsOk = nm.areNotificationsEnabled()
 
     val manualItems = mutableListOf<ReadinessItem>(
-        ReadinessItem(context.getString(R.string.readiness_pause_unused), false,
+        ReadinessItem(context.getString(R.string.readiness_pause_unused), backgroundOk,
             action = { openSettings(Settings.ACTION_APPLICATION_DETAILS_SETTINGS) },
-            manual = true, required = false
+            manual = false, required = false
         ),
-        ReadinessItem(context.getString(R.string.readiness_stop_idle), false,
+        ReadinessItem(context.getString(R.string.readiness_stop_idle), batteryOk,
             action = { openSettings(Settings.ACTION_APPLICATION_DETAILS_SETTINGS) },
-            manual = true, required = false
+            manual = false, required = false
         )
     )
 
@@ -618,6 +630,11 @@ fun MainScreen(
     val permissionsReady = requiredMissing.isEmpty()
 
     val scope = rememberCoroutineScope()
+    // Cooperative cancel handles for background probes/auto-config. A visible
+    // "Стоп" button is always shown while a job runs (it used to be hidden).
+    val startJob = remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    val autoConfigJob = remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    var cancelRequested by remember { mutableStateOf(false) }
     var savedToast by remember { mutableStateOf<String?>(null) }
     savedToast?.let {
         Toast.makeText(context, it, Toast.LENGTH_LONG).show()
@@ -625,37 +642,71 @@ fun MainScreen(
     }
 
     /**
-     * Check availability first, then start (or restart) the proxy. If the
-     * channel is unreachable we enable the alternative mode and retry once.
+     * Check availability first, then start (or restart) the proxy.
+     *
+     * Fixed logic (previously inverted): the normal mode — Cloudflare proxy and
+     * worker ENABLED with TLS on 443 — is probed first. Only if it fails is
+     * plaintext mode (TLS disabled, port 80) probed, and `noSecure` is set
+     * from the result, never blindly. If neither works the proxy keeps its
+     * current mode and the failure is reported.
+     *
      * Called only after all required permissions are granted.
      */
-    val startWithCheck: suspend () -> Unit = {
-        if (!isStarting) {
-            isStarting = true
-            val wasRunning = getService()?.isProxyRunning == true
-            checkStatus = context.getString(R.string.channel_checking)
-            var reachable = withContext(Dispatchers.IO) { ChannelChecker.isAvailable() }
-            if (!reachable) {
-                config.noSecure = true
-                checkStatus = context.getString(R.string.channel_check_failed)
+    suspend fun startWithCheck() {
+        if (isStarting) return
+        isStarting = true
+        val wasRunning = getService()?.isProxyRunning == true
+        cancelRequested = false
+        checkStatus = context.getString(R.string.channel_checking)
+        var cancelled = false
+
+        try {
+            // Normal mode first: TLS 443 with CF proxy/worker enabled. Only
+            // fall back to plaintext (port 80) when TLS demonstrably fails.
+            val tlsWorks = withContext(Dispatchers.IO) {
+                ChannelChecker.isAvailable(secure = true, config = config)
             }
+            if (cancelRequested) {
+                cancelled = true
+                return
+            }
+            val plaintextWorks = if (tlsWorks) {
+                false
+            } else {
+                withContext(Dispatchers.IO) {
+                    ChannelChecker.isAvailable(secure = false, config = config)
+                }
+            }
+            if (cancelRequested) {
+                cancelled = true
+                return
+            }
+
+            config.noSecure = !tlsWorks
+
             if (config.autoCheck) {
                 config.fakeTlsDomain = runSniAutoConfig(config)
             }
-            onStart()
-            if (wasRunning || !reachable) {
-                // Apply the changed config to an already running service too.
+            if (cancelRequested) {
+                cancelled = true
+                return
+            }
+
+            if (wasRunning) {
+                // Apply the (possibly changed) config to the running service.
                 onRestart()
+            } else {
+                onStart()
             }
-            if (!reachable) {
-                reachable = withContext(Dispatchers.IO) { ChannelChecker.isAvailable() }
-                savedToast = context.getString(
-                    if (reachable) R.string.channel_check_switched
-                    else R.string.channel_check_failed_final
-                )
+
+            savedToast = when {
+                tlsWorks -> context.getString(R.string.channel_check_ok)
+                plaintextWorks -> context.getString(R.string.channel_check_switched)
+                else -> context.getString(R.string.channel_check_failed_final)
             }
-            checkStatus = ""
+        } finally {
             isStarting = false
+            if (!cancelled) checkStatus = ""
         }
     }
 
@@ -871,7 +922,7 @@ fun MainScreen(
                                 showSetup = true
                                 return@Button
                             }
-                            scope.launch { startWithCheck() }
+                            startJob.value = scope.launch { startWithCheck() }
                         },
                         modifier = Modifier.weight(1f),
                         colors = glassButtonColors(),
@@ -931,6 +982,31 @@ fun MainScreen(
                 )
             }
 
+            // Видимая кнопка остановки: есть, пока идёт проверка канала или
+            // автонастройка. Раньше она была скрыта, и не было способа
+            // прервать долгий прогон.
+            if (isStarting || isAutoConfiguring) {
+                OutlinedButton(
+                    onClick = {
+                        cancelRequested = true
+                        startJob.value?.cancel()
+                        autoConfigJob.value?.cancel()
+                        isAutoConfiguring = false
+                        checkStatus = context.getString(R.string.stop_search_done)
+                    },
+                    modifier = Modifier.fillMaxWidth().glassSurface(24.dp),
+                    border = glassBorder(),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        contentColor = Color(0xFFE53935)
+                    ),
+                    shape = RoundedCornerShape(24.dp)
+                ) {
+                    Icon(Icons.Default.Cancel, null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text(stringResource(R.string.stop_search))
+                }
+            }
+
             // Чек-лист готовности показываем всегда: и до запуска, и во
             // время работы (в т.ч. когда соединение рвётся в фоне — пункты
             // «приостановить в простое» и др. удобно проверить на живую).
@@ -941,48 +1017,61 @@ fun MainScreen(
             if (isRunning) {
             // --- Автонастройка: подбирает SNI и CF-домены и сразу
             // применяет их, перезапуская прокси.
-            OutlinedButton(
-                onClick = {
-                    if (isAutoConfiguring) return@OutlinedButton
-                    isAutoConfiguring = true
-                    autoConfigStatus = context.getString(R.string.auto_config_running)
-                    scope.launch {
-                        val result = runAutoConfig(config) { status ->
-                            autoConfigStatus = status
-                        }
-                        autoConfigStatus = ""
-                        isAutoConfiguring = false
-                        // Подобранная конфигурация применяется сразу, как это
-                        // делает «Сохранить» в настройках: сервис стартует с
-                        // копией конфига, поэтому без перезапуска новый
-                        // домен/CF-список подействовали бы только при
-                        // следующем ручном «выкл/вкл».
-                        if (isRunning) {
-                            onRestart()
-                            autoConfigStatus =
-                                context.getString(R.string.auto_config_applying)
-                        }
-                        Toast.makeText(
-                            context,
-                            context.getString(R.string.auto_config_done) + ": " + result,
-                            Toast.LENGTH_LONG
-                        ).show()
-                    }
-                },
-                modifier = Modifier.fillMaxWidth().glassSurface(24.dp),
-                border = glassBorder(),
-                shape = RoundedCornerShape(24.dp)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                if (isAutoConfiguring) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(18.dp),
-                        strokeWidth = 2.dp
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.auto_config_running))
-                } else {
-                    Text(stringResource(R.string.auto_config))
+                OutlinedButton(
+                    onClick = {
+                        if (isAutoConfiguring) return@OutlinedButton
+                        isAutoConfiguring = true
+                        autoConfigStatus = context.getString(R.string.auto_config_running)
+                        autoConfigJob.value = scope.launch {
+                            val result = runAutoConfig(
+                                config,
+                                onProgress = { status -> autoConfigStatus = status },
+                                shouldStop = { !isAutoConfiguring }
+                            )
+                            if (result == "cancelled") {
+                                autoConfigStatus = context.getString(R.string.stop_search_done)
+                                isAutoConfiguring = false
+                                return@launch
+                            }
+                            autoConfigStatus = ""
+                            isAutoConfiguring = false
+                            // Подобранная конфигурация применяется сразу, как это
+                            // делает «Сохранить» в настройках: сервис стартует с
+                            // копией конфига, поэтому без перезапуска новый
+                            // домен/CF-список подействовали бы только при
+                            // следующем ручном «выкл/вкл».
+                            if (isRunning) {
+                                onRestart()
+                                autoConfigStatus =
+                                    context.getString(R.string.auto_config_applying)
+                            }
+                            Toast.makeText(
+                                context,
+                                context.getString(R.string.auto_config_done) + ": " + result,
+                                Toast.LENGTH_LONG
+                            ).show()
+                        }
+                    },
+                    modifier = Modifier.weight(1f).glassSurface(24.dp),
+                    border = glassBorder(),
+                    shape = RoundedCornerShape(24.dp)
+                ) {
+                    if (isAutoConfiguring) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.auto_config_running))
+                    } else {
+                        Text(stringResource(R.string.auto_config))
+                    }
                 }
+
             }
 
             if (autoConfigStatus.isNotEmpty()) {

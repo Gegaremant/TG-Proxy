@@ -11,7 +11,8 @@
     <string name="channel_checking">Проверяю доступность t.me/YaProFun…</string>
     <string name="channel_check_failed">Канал недоступен — включаю альтернативный режим</string>
     <string name="channel_check_switched">Альтернативный режим включён — канал доступен</string>
-    <string name="channel_check_failed_final">Канал недоступен и в альтернативном режиме</string>
+    <string name="channel_check_ok">Нормальный режим включён (TLS 443, CF-прокси/воркер) — канал доступен</string>
+    <string name="channel_check_failed_final">Канал недоступен ни в нормальном (TLS 443), ни в альтернативном (80) режиме</string>
     <string name="status_running">Статус: ЗАПУЩЕН</string>
     <string name="status_stopped">Статус: ОСТАНОВЛЕН</string>
     <string name="start_proxy">Запустить</string>
@@ -37,6 +38,8 @@
     <string name="auto_config_running">Автонастройка: проверка доменов...</string>
     <string name="auto_config_done">Автонастройка завершена!</string>
     <string name="auto_config_applying">Переподключаю с новой конфигурацией...</string>
+    <string name="stop_search">Остановить поиск</string>
+    <string name="stop_search_done">Поиск остановлен</string>
     <string name="auto_check">Автопроверка подключения при старте</string>
     <string name="auto_connect">Автоподключение</string>
     <string name="autostart">Автозапуск при загрузке устройства</string>

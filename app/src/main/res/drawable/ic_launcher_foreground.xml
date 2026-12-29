@@ -1,9 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- New app icon, padded into the 108dp adaptive-icon safe zone. -->
-    <item>
-        <bitmap
-            android:gravity="center"
-            android:src="@drawable/ic_launcher_foreground_new" />
-    </item>
-</layer-list>
+<!--
+    Симметричный векторный передний слой адаптивной иконки.
+    Раньше здесь был растровый снимок с фотографией: на разных лаунчерах
+    маска обрезала и масштабировала его по-разному, из-за чего иконка
+    «прыгала» (то увеличена, то уменьшена). Вектор в 108dp с содержимым
+    строго внутри безопасной зоны 66dp даёт одинаковый результат везде.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group android:translateX="21" android:translateY="27"
+        android:scaleX="2.5" android:scaleY="2.5">
+        <!-- Бумажный самолёт Telegram, отцентрирован в 108x108 -->
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M9.78,18.65l0.28,-4.23 7.68,-6.92c0.34,-0.31 -0.07,-0.46 -0.52,-0.19L7.74,13.3 3.64,12c-1.18,-0.37 -1.2,-1.18 0.24,-1.75l18.68,-7.32c0.88,-0.32 1.65,0.2 1.36,1.74l-3.18,15.02c-0.22,1.1 -0.89,1.37 -1.8,0.85l-4.95,-3.65 -2.39,2.3c-0.26,0.26 -0.48,0.48 -0.98,0.48z" />
+    </group>
+</vector>
